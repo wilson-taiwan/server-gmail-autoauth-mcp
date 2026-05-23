@@ -264,11 +264,6 @@ async function main() {
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
         tools: [
             {
-                name: "send_email",
-                description: "Sends a new email",
-                inputSchema: zodToJsonSchema(SendEmailSchema),
-            },
-            {
                 name: "draft_email",
                 description: "Draft a new email",
                 inputSchema: zodToJsonSchema(SendEmailSchema),
@@ -362,59 +357,35 @@ async function main() {
     }));
     server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const { name, arguments: args } = request.params;
-        async function handleEmailAction(action, validatedArgs) {
+        async function handleDraftEmail(validatedArgs) {
             let message;
             try {
                 // Check if we have attachments
                 if (validatedArgs.attachments && validatedArgs.attachments.length > 0) {
                     // Use Nodemailer to create properly formatted RFC822 message
                     message = await createEmailWithNodemailer(validatedArgs);
-                    if (action === "send") {
-                        const encodedMessage = Buffer.from(message).toString('base64')
-                            .replace(/\+/g, '-')
-                            .replace(/\//g, '_')
-                            .replace(/=+$/, '');
-                        const result = await gmail.users.messages.send({
-                            userId: 'me',
-                            requestBody: {
-                                raw: encodedMessage,
-                                ...(validatedArgs.threadId && { threadId: validatedArgs.threadId })
-                            }
-                        });
-                        return {
-                            content: [
-                                {
-                                    type: "text",
-                                    text: `Email sent successfully with ID: ${result.data.id}`,
-                                },
-                            ],
-                        };
-                    }
-                    else {
-                        // For drafts with attachments, use the raw message
-                        const encodedMessage = Buffer.from(message).toString('base64')
-                            .replace(/\+/g, '-')
-                            .replace(/\//g, '_')
-                            .replace(/=+$/, '');
-                        const messageRequest = {
-                            raw: encodedMessage,
-                            ...(validatedArgs.threadId && { threadId: validatedArgs.threadId })
-                        };
-                        const response = await gmail.users.drafts.create({
-                            userId: 'me',
-                            requestBody: {
-                                message: messageRequest,
+                    const encodedMessage = Buffer.from(message).toString('base64')
+                        .replace(/\+/g, '-')
+                        .replace(/\//g, '_')
+                        .replace(/=+$/, '');
+                    const messageRequest = {
+                        raw: encodedMessage,
+                        ...(validatedArgs.threadId && { threadId: validatedArgs.threadId })
+                    };
+                    const response = await gmail.users.drafts.create({
+                        userId: 'me',
+                        requestBody: {
+                            message: messageRequest,
+                        },
+                    });
+                    return {
+                        content: [
+                            {
+                                type: "text",
+                                text: `Email draft created successfully with ID: ${response.data.id}`,
                             },
-                        });
-                        return {
-                            content: [
-                                {
-                                    type: "text",
-                                    text: `Email draft created successfully with ID: ${response.data.id}`,
-                                },
-                            ],
-                        };
-                    }
+                        ],
+                    };
                 }
                 else {
                     // For emails without attachments, use the existing simple method
@@ -430,42 +401,26 @@ async function main() {
                     if (validatedArgs.threadId) {
                         messageRequest.threadId = validatedArgs.threadId;
                     }
-                    if (action === "send") {
-                        const response = await gmail.users.messages.send({
-                            userId: 'me',
-                            requestBody: messageRequest,
-                        });
-                        return {
-                            content: [
-                                {
-                                    type: "text",
-                                    text: `Email sent successfully with ID: ${response.data.id}`,
-                                },
-                            ],
-                        };
-                    }
-                    else {
-                        const response = await gmail.users.drafts.create({
-                            userId: 'me',
-                            requestBody: {
-                                message: messageRequest,
+                    const response = await gmail.users.drafts.create({
+                        userId: 'me',
+                        requestBody: {
+                            message: messageRequest,
+                        },
+                    });
+                    return {
+                        content: [
+                            {
+                                type: "text",
+                                text: `Email draft created successfully with ID: ${response.data.id}`,
                             },
-                        });
-                        return {
-                            content: [
-                                {
-                                    type: "text",
-                                    text: `Email draft created successfully with ID: ${response.data.id}`,
-                                },
-                            ],
-                        };
-                    }
+                        ],
+                    };
                 }
             }
             catch (error) {
                 // Log attachment-related errors for debugging
                 if (validatedArgs.attachments && validatedArgs.attachments.length > 0) {
-                    console.error(`Failed to send email with ${validatedArgs.attachments.length} attachments:`, error.message);
+                    console.error(`Failed to draft email with ${validatedArgs.attachments.length} attachments:`, error.message);
                 }
                 throw error;
             }
@@ -498,11 +453,9 @@ async function main() {
         }
         try {
             switch (name) {
-                case "send_email":
                 case "draft_email": {
                     const validatedArgs = SendEmailSchema.parse(args);
-                    const action = name === "send_email" ? "send" : "draft";
-                    return await handleEmailAction(action, validatedArgs);
+                    return await handleDraftEmail(validatedArgs);
                 }
                 case "read_email": {
                     const validatedArgs = ReadEmailSchema.parse(args);

@@ -1,7 +1,7 @@
 {
   "name": "@wilson-taiwan/server-gmail-autoauth-mcp",
-  "version": "1.1.12",
-  "description": "Gmail MCP server with auto authentication support + security patches for path traversal and sensitive file exfiltration",
+  "version": "1.1.13-no-send",
+  "description": "Gmail MCP server with auto authentication support, security patches, and send_email structurally removed (draft-only outbound)",
   "type": "module",
   "main": "dist/index.js",
   "bin": {

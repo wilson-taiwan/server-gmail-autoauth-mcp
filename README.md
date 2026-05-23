@@ -2,6 +2,17 @@
 
 A Model Context Protocol (MCP) server for Gmail integration in Claude Desktop with auto authentication support. This server enables AI assistants to manage Gmail through natural language interactions.
 
+## Wilson fork variants
+
+This repository is maintained by [wilson-taiwan](https://github.com/wilson-taiwan). Published npm tags:
+
+| Tag | Branch | Notes |
+|-----|--------|-------|
+| `@wilson-taiwan/server-gmail-autoauth-mcp@1.1.12` | `main` | Security patches (path traversal, attachment blocklist) |
+| `@wilson-taiwan/server-gmail-autoauth-mcp@1.1.13-no-send` | `no-send` | Same as above, but **`send_email` removed** — draft-only outbound mail |
+
+Use the `no-send` variant when the agent must not be able to send email (structural guardrail). `draft_email` remains available.
+
 ![](https://badge.mcpx.dev?type=server 'MCP Server')
 [![smithery badge](https://smithery.ai/badge/@gongrzhe/server-gmail-autoauth-mcp)](https://smithery.ai/server/@gongrzhe/server-gmail-autoauth-mcp)
 

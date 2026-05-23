@@ -1,14 +1,6 @@
 //evals.ts
 import { openai } from "@ai-sdk/openai";
 import { grade } from "mcp-evals";
-const send_emailEval = {
-    name: "send_emailEval",
-    description: "Evaluates sending a new email",
-    run: async () => {
-        const result = await grade(openai("gpt-4"), "Please send an email to example@domain.com with the subject 'Meeting Reminder' and a short message confirming our meeting tomorrow, politely requesting confirmation of attendance.");
-        return JSON.parse(result);
-    }
-};
 const draft_email = {
     name: 'draft_email',
     description: 'Evaluates the tool ability to draft an email',
@@ -77,7 +69,6 @@ const filter_managementEval = {
 const config = {
     model: openai("gpt-4"),
     evals: [
-        send_emailEval,
         draft_email,
         read_emailEval,
         search_emailsEval,
@@ -90,7 +81,6 @@ const config = {
 };
 export default config;
 export const evals = [
-    send_emailEval,
     draft_email,
     read_emailEval,
     search_emailsEval,
